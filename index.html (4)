@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SocialHunter v2.0 — Photo se Saare Social Media Accounts</title>
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<style>
+  :root{--bg:#0d1017;--card:#151a26;--card2:#1c2233;--line:#27304a;--txt:#e8ecff;--muted:#8b93b8;--acc:#6c8cff;--ok:#3ddc84;--warn:#ffb454;--bad:#ff5c7a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+  header{background:linear-gradient(135deg,#1a2140,#0d1017);border-bottom:1px solid var(--line);padding:18px 24px}
+  header h1{font-size:20px} header h1 span{color:var(--acc)}
+  header p{color:var(--muted);font-size:13px;margin-top:4px}
+  .wrap{max-width:1100px;margin:0 auto;padding:22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:14px}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:40px 24px;text-align:center;color:var(--muted);cursor:pointer;transition:.2s}
+  .drop:hover{border-color:var(--acc);color:var(--txt)}
+  .drop img{max-width:100%;max-height:260px;border-radius:10px;margin-top:14px}
+  #status{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.6}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--acc);border-top-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  #log{background:#0a0c14;border:1px solid var(--line);border-radius:8px;padding:10px;height:200px;overflow-y:auto;font-family:monospace;font-size:12px;white-space:pre-wrap;color:#9fb4ff}
+  .log-ok{color:var(--ok)}.log-err{color:var(--bad)}.log-warn{color:var(--warn)}.log-inf{color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+  th{color:var(--muted);text-align:left;padding:8px;border-bottom:1px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tr:hover td{background:var(--card2)}
+  a{color:var(--acc);text-decoration:none}
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;letter-spacing:.3px}
+  .b-ig{background:rgba(225,48,108,.18);color:#ff6b9d;border:1px solid #e1306c}
+  .b-fb{background:rgba(24,119,242,.15);color:#7aa9ff;border:1px solid #1877f2}
+  .b-x{background:rgba(0,0,0,.3);color:#fff;border:1px solid #555}
+  .b-li{background:rgba(10,102,194,.15);color:#6fb1ff;border:1px solid #0a66c2}
+  .b-tt{background:rgba(255,0,80,.15);color:#ff5c8a;border:1px solid #ff0050}
+  .b-yt{background:rgba(255,0,0,.15);color:#ff6b6b;border:1px solid #f00}
+  .b-other{background:rgba(139,147,184,.12);color:var(--muted);border:1px solid var(--line)}
+  .b-ok{background:rgba(61,220,132,.15);color:var(--ok);border:1px solid var(--ok)}
+  .b-no{background:rgba(255,92,122,.12);color:var(--bad);border:1px solid var(--bad)}
+  .bar{height:6px;background:var(--card2);border-radius:6px;overflow:hidden;min-width:60px}
+  .bar div{height:100%;border-radius:6px}
+  .note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6}
+  .check{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px}
+  .check input{width:auto}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:700px){.grid2{grid-template-columns:1fr}}
+  .btn{background:var(--acc);color:#fff;border:none;border-radius:8px;padding:12px 22px;font-size:15px;font-weight:700;cursor:pointer;width:100%;transition:.15s}
+  .btn:hover{filter:brightness(1.15)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.sec{background:var(--card2);border:1px solid var(--line);font-weight:600}
+  .center{text-align:center;color:var(--muted);padding:30px 0;font-size:14px}
+  input[type=text]{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 11px;font-size:14px;outline:none}
+  input[type=text]:focus{border-color:var(--acc)}
+  .row{display:flex;gap:8px;margin-top:8px}
+  .row input{flex:1}
+  .row .btn{width:auto;padding:9px 16px;font-size:13px;margin:0}
+  #manualBox{display:none;margin-top:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🕸️ SocialHunter <span>v2.0</span></h1>
+  <p>Ek photo → saare social media accounts. Third-party APIs (Catbox/Litterbox/0x0 + Yandex/Bing/Google/SearXNG) se fully automated. Authorized OSINT ke liye.</p>
+</header>
+
+<div class="wrap">
+
+  <!-- PHOTO -->
+  <div class="card">
+    <h2>📁 Photo Upload (5 hosts auto-failover)</h2>
+    <div class="drop" id="drop">
+      <div id="dropText" style="font-size:16px;">🖼️ Photo yahan drop karo ya click karo<br>
+        <small style="color:var(--muted)">jpg/png — auto-compress 1280px, upload 5 hosts se hota hai</small>
+      </div>
+      <img id="preview" style="display:none" alt="preview">
+      <input type="file" id="fileInput" accept="image/*" style="display:none">
+    </div>
+    <div id="status">🟢 Ready — photo upload karo, baaki sab automatic.</div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn sec" id="btnRetry" disabled style="flex:1">🔄 Retry Search</button>
+      <button class="btn sec" id="btnReupload" disabled style="flex:1">📤 Re-upload Photo</button>
+    </div>
+
+    <!-- MANUAL URL FALLBACK -->
+    <div id="manualBox">
+      <label style="font-size:12px;color:var(--muted)">Upload fail ho gaya? Photo ka public URL paste karo:</label>
+      <div class="row">
+        <input type="text" id="manualUrl" placeholder="https://example.com/pic.jpg">
+        <button class="btn" id="btnManual">Use URL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEARCH ENGINES -->
+  <div class="card">
+    <h2>⚙️ Search Engines</h2>
+    <div class="grid2">
+      <div>
+        <div class="check"><input type="checkbox" id="engYandex" checked><label for="engYandex">Yandex</label></div>
+        <div class="check"><input type="checkbox" id="engBing" checked><label for="engBing">Bing Visual</label></div>
+        <div class="check"><input type="checkbox" id="engGoogle" checked><label for="engGoogle">Google</label></div>
+        <div class="check"><input type="checkbox" id="engSearx" checked><label for="engSearx">SearXNG (3rd-party meta-search)</label></div>
+      </div>
+      <div>
+        <label style="font-size:12px;color:var(--muted)">Face-match Instagram candidates</label>
+        <div class="check"><input type="checkbox" id="faceCheck" checked><label for="faceCheck">Face match on/off</label></div>
+        <label style="font-size:12px;color:var(--muted);margin-top:6px">Face tolerance (kam = strict)</label>
+        <input type="number" id="tolerance" value="0.55" min="0.3" max="0.85" step="0.01" style="width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px;font-size:14px">
+      </div>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div class="card">
+    <h2>📊 Live Log</h2>
+    <div id="log">[*] Ready.</div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card">
+    <h2>🎯 Results — Saare Social Media Accounts</h2>
+    <div style="overflow-x:auto">
+      <table id="table" style="display:none">
+        <thead><tr><th>Platform</th><th>Username/Handle</th><th>Details</th><th>Face</th><th>Confidence</th><th>Link</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div id="noResults" class="center">Abhi koi result nahi — photo upload karo.</div>
+    </div>
+    <div class="note" id="summary" style="display:none"></div>
+  </div>
+
+  <!-- TRUTH -->
+  <div class="card">
+    <h2>⚠️ Seedhi Baat</h2>
+    <div class="note">
+      1. Instagram trend tools ya to <b>paid face-index</b> (FaceCheck.ID / PimEyes) use karte hain, ya scam hain.<br>
+      2. <b>Free maximum</b> = reverse image search + har result page se social links — yahi tool wo karta hai (ab 4 engines + 5 upload hosts ke saath).<br>
+      3. Photo <b>online public honi chahiye</b> — jo kabhi online gayi hi nahi, wo koi tool nahi dhundh sakta.<br>
+      4. Face match indicator hai: ≥60% strong, 40–60% manual verify.
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const S = { modelsReady:false, faceDesc:null, file:null, hosted:null, busy:false, results:[] };
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+// ---------- 4 CORS PROXIES (auto-failover) ----------
+const PROXIES = [
+  "https://api.allorigins.win/raw?url=",
+  "https://corsproxy.io/?url=",
+  "https://api.codetabs.com/v1/proxy?quest=",
+  "https://cors-anywhere.herokuapp.com/"
+];
+function tryFetch(url, timeout=30000){
+  return new Promise(async (resolve, reject)=>{
+    let done = false;
+    const timer = setTimeout(()=>{ if(!done){ done=true; reject(new Error("timeout")); } }, timeout);
+    // har proxy ko try karo
+    for (let i=0; i<PROXIES.length; i++){
+      if (done) return;
+      try{
+        const r = await fetch(PROXIES[i] + encodeURIComponent(url), { signal: AbortSignal.timeout(20000) });
+        if (r.ok){ done=true; clearTimeout(timer); resolve(r); return; }
+      }catch(e){ /* next proxy */ }
+    }
+    if(!done){ done=true; clearTimeout(timer); reject(new Error("all proxies failed")); }
+  });
+}
+
+// ---------- 5 UPLOAD HOSTS (auto-failover) ----------
+const IMGUR_IDS = ["546c25a59c58ad7","9e57c3a1fa024ef","55e0c6305314e57","b9b5a02a3b4e7f1"];
+
+function log(msg, cls="log-inf"){
+  const el = $("log");
+  const d = document.createElement("div");
+  d.className = cls; d.textContent = msg;
+  el.appendChild(d); el.scrollTop = el.scrollHeight;
+}
+function setStatus(html, busy=false){
+  $("status").innerHTML = busy ? `<span class="spin"></span>${html}` : html;
+}
+
+// ---------- MODELS ----------
+(async function(){
+  try{
+    const W = "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@0.22.2/weights";
+    await faceapi.nets.tinyFaceDetector.loadFromUri(W);
+    await faceapi.nets.faceRecognitionNet.loadFromUri(W);
+    S.modelsReady = true;
+    log("[+] AI models ready.", "log-ok");
+  }catch(e){ log("[!] Models fail: " + e.message + " — face-match off.", "log-warn"); }
+})();
+
+// ---------- INPUT ----------
+const drop = $("drop");
+drop.addEventListener("click", ()=>$("fileInput").click());
+drop.addEventListener("dragover", e=>{e.preventDefault(); drop.style.borderColor="var(--acc)";});
+drop.addEventListener("dragleave", ()=>drop.style.borderColor="var(--line)");
+drop.addEventListener("drop", e=>{ e.preventDefault(); drop.style.borderColor="var(--line)"; const f=e.dataTransfer.files[0]; if(f&&f.type.startsWith("image/")) start(f); });
+$("fileInput").addEventListener("change", e=>{ if(e.target.files[0]) start(e.target.files[0]); });
+$("btnRetry").addEventListener("click", ()=>{ if (S.hosted) runSearch(); });
+$("btnReupload").addEventListener("click", ()=>{ if (S.file) start(S.file, true); });
+$("btnManual").addEventListener("click", ()=>{
+  const u = $("manualUrl").value.trim();
+  if (!u) return;
+  S.hosted = u; $("manualBox").style.display="none";
+  log("[+] Photo URL set: " + u, "log-ok");
+  runSearch();
+});
+
+function loadImg(src){
+  return new Promise((res,rej)=>{
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = ()=>res(img);
+    img.onerror = ()=>rej(new Error("img fail"));
+    img.src = src;
+  });
+}
+
+// ---------- COMPRESS ----------
+function compressImage(file, maxDim=1280, quality=0.85){
+  return new Promise((resolve, reject)=>{
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = ()=>{
+      let {width, height} = img;
+      const scale = Math.min(1, maxDim / Math.max(width, height));
+      width = Math.round(width*scale); height = Math.round(height*scale);
+      const cv = document.createElement("canvas");
+      cv.width = width; cv.height = height;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle="#fff"; ctx.fillRect(0,0,width,height);
+      ctx.drawImage(img,0,0,width,height);
+      cv.toBlob(b=>{ URL.revokeObjectURL(url); b ? resolve(new File([b],"up.jpg",{type:"image/jpeg"})) : reject(new Error("compress")); }, "image/jpeg", quality);
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); reject(new Error("read")); };
+    img.src = url;
+  });
+}
+
+// ---------- UPLOAD (5 hosts) ----------
+async function uploadCatbox(file){
+  // catbox.moe — sabse reliable, no-key
+  const fd = new FormData(); fd.append("reqtype","fileupload"); fd.append("fileToUpload", file);
+  const r = await fetch("https://catbox.moe/user/api.php", { method:"POST", body: fd });
+  const t = (await r.text()).trim();
+  if (/^https:\/\/files\.catbox\.moe\//.test(t)) return t;
+  throw new Error("catbox: " + t.slice(0,60));
+}
+async function uploadLitterbox(file){
+  const fd = new FormData(); fd.append("reqtype","fileupload"); fd.append("time","1h"); fd.append("fileToUpload", file);
+  const r = await fetch("https://litterbox.catbox.moe/resources/internals/api.php", { method:"POST", body: fd });
+  const t = (await r.text()).trim();
+  if (/^https:\/\//.test(t)) return t;
+  throw new Error("litterbox");
+}
+async function uploadImgur(file){
+  for (let i=0;i<IMGUR_IDS.length;i++){
+    try{
+      const fd = new FormData(); fd.append("image", file);
+      const r = await fetch("https://api.imgur.com/3/image", { method:"POST", headers:{Authorization:"Client-ID "+IMGUR_IDS[i]}, body: fd });
+      const j = await r.json();
+      if (j.success && j.data && j.data.link) return j.data.link;
+    }catch(e){}
+    await sleep(1000);
+  }
+  throw new Error("imgur all keys");
+}
+async function uploadZeroX(file){
+  // 0x0.st through CORS proxy (POST via proxy)
+  const fd = new FormData(); fd.append("file", file);
+  const r = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent("https://0x0.st"), { method:"POST", body: fd });
+  const t = (await r.text()).trim();
+  if (/^https?:\/\//.test(t)) return t.split("\n")[0].trim();
+  throw new Error("0x0");
+}
+async function uploadTmpfiles(file){
+  const fd = new FormData(); fd.append("file", file);
+  const r = await fetch("https://tmpfiles.org/api/v1/upload", { method:"POST", body: fd });
+  const j = await r.json();
+  if (j.status==="success" && j.data && j.data.url) return j.data.url.replace("tmpfiles.org/","tmpfiles.org/dl/");
+  throw new Error("tmpfiles");
+}
+
+async function uploadPhoto(file){
+  const attempts = [
+    { name:"catbox.moe",    fn:()=>uploadCatbox(file) },
+    { name:"litterbox",     fn:()=>uploadLitterbox(file) },
+    { name:"tmpfiles.org",  fn:()=>uploadTmpfiles(file) },
+    { name:"Imgur(4keys)",  fn:()=>uploadImgur(file) },
+    { name:"0x0.st",        fn:()=>uploadZeroX(file) }
+  ];
+  for (const a of attempts){
+    try{
+      const u = await a.fn();
+      log("[+] Upload OK (" + a.name + "): " + u, "log-ok");
+      return u;
+    }catch(e){
+      log("[!] " + a.name + " fail: " + e.message, "log-warn");
+    }
+    await sleep(800);
+  }
+  return null;
+}
+
+async function start(file, isReupload=false){
+  if (S.busy) return;
+  S.busy = true; S.file = file; S.results = [];
+  $("tbody").innerHTML=""; $("table").style.display="none";
+  $("noResults").style.display="block"; $("noResults").textContent = "⏳ Photo upload ho raha hai...";
+  $("summary").style.display="none";
+  if (!isReupload){
+    const url = URL.createObjectURL(file);
+    $("preview").src = url; $("preview").style.display="block"; $("dropText").style.display="none";
+  }
+  log("=".repeat(58), "log-inf");
+  log("[*] Photo: " + file.name + " (" + (file.size/1024).toFixed(0) + " KB)", "log-inf");
+
+  // face
+  if ($("faceCheck").checked && S.modelsReady){
+    setStatus("Face detect...", true);
+    try{
+      const img = await loadImg(URL.createObjectURL(file));
+      const dets = await faceapi.detectAllFaces(img, new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:0.4})).withFaceDescriptors();
+      if (dets.length){
+        let best = dets[0];
+        for (const d of dets) if (d.detection.box.width*d.detection.box.height > best.detection.box.width*best.detection.box.height) best = d;
+        S.faceDesc = best.descriptor;
+        log("[+] Face detected (" + dets.length + ").", "log-ok");
+      } else { S.faceDesc = null; log("[!] Face nahi mila — face-match skip.", "log-warn"); }
+    }catch(e){ S.faceDesc=null; log("[!] Face detect fail.", "log-warn"); }
+  }
+
+  // compress + upload
+  setStatus("Photo compress + upload (5 hosts)...", true);
+  let jpeg;
+  try{ jpeg = await compressImage(file); log("[+] Compressed: " + (jpeg.size/1024).toFixed(0) + " KB", "log-ok"); }
+  catch(e){ jpeg = file; log("[!] Compress fail — original.", "log-warn"); }
+  S.hosted = await uploadPhoto(jpeg);
+
+  if (!S.hosted){
+    $("manualBox").style.display="block";
+    setStatus("⚠️ Saare 5 upload hosts fail. Photo ka public URL paste karo ya Re-upload dabao.");
+    $("btnRetry").disabled=false; $("btnReupload").disabled=false;
+    S.busy = false; return;
+  }
+  $("btnRetry").disabled=false; $("btnReupload").disabled=false;
+  await runSearch();
+  S.busy = false;
+}
+
+// ============================================================
+// SEARCH (4 engines)
+// ============================================================
+async function runSearch(){
+  if (!S.hosted) return;
+  S.busy=true; $("btnRetry").disabled=true; $("btnReupload").disabled=true;
+  S.results=[]; $("tbody").innerHTML=""; $("table").style.display="none";
+  $("noResults").style.display="block"; $("noResults").textContent="⏳ Search chal raha hai...";
+  log("=".repeat(58), "log-inf");
+  log("[*] Reverse search: " + S.hosted, "log-inf");
+
+  const rawUrls = [];
+
+  if ($("engYandex").checked){
+    setStatus("Yandex...", true);
+    try{
+      const u = "https://yandex.com/images/search?rpt=imageview&url=" + encodeURIComponent(S.hosted) + "&format=json";
+      const r = await tryFetch(u);
+      const text = await r.text();
+      let got=0;
+      try{
+        const j = JSON.parse(text);
+        for (const s of (j.similarImages||[])) if (s.url){ rawUrls.push(s.url); got++; }
+        if (j.image && j.image.orig_url){ rawUrls.push(j.image.orig_url); got++; }
+      }catch(e){ const u2=extractAll(text); got=u2.length; rawUrls.push(...u2); }
+      if (got) log("[+] Yandex: " + got + " results", "log-ok");
+      else log("[!] Yandex: no results", "log-warn");
+    }catch(e){ log("[!] Yandex fail: " + e.message, "log-warn"); }
+    await sleep(1200);
+  }
+
+  if ($("engBing").checked){
+    setStatus("Bing...", true);
+    try{
+      const u = "https://www.bing.com/images/search?q=imgurl:" + encodeURIComponent(S.hosted) + "&view=detailv2&iss=sbi&form=SBIVSP&sbisrc=UrlPaste";
+      const r = await tryFetch(u);
+      const html = await r.text();
+      const re = /m="({[^"]*})"/g; let m, got=0;
+      while ((m=re.exec(html)) !== null && got<20){
+        const dec = m[1].replace(/&quot;/g,'"').replace(/&amp;/g,"&").replace(/\\u002F/gi,"/").replace(/\\u0026/gi,"&");
+        const purl = dec.match(/"purl":"([^"]+)"/);
+        const turl = dec.match(/"turl":"([^"]+)"/);
+        if (purl){ rawUrls.push(purl[1]); got++; }
+        if (turl){ rawUrls.push(turl[1]); got++; }
+      }
+      if (got) log("[+] Bing: " + got + " results", "log-ok");
+      else log("[!] Bing: no results", "log-warn");
+    }catch(e){ log("[!] Bing fail: " + e.message, "log-warn"); }
+    await sleep(1200);
+  }
+
+  if ($("engGoogle").checked){
+    setStatus("Google...", true);
+    try{
+      const u = "https://www.google.com/searchbyimage?image_url=" + encodeURIComponent(S.hosted) + "&sbisrc=cr_1_3_2";
+      const r = await tryFetch(u);
+      const html = await r.text();
+      const got = extractAll(html);
+      if (got.length){ rawUrls.push(...got); log("[+] Google: " + got.length + " links", "log-ok"); }
+      else log("[!] Google: no results", "log-warn");
+    }catch(e){ log("[!] Google fail: " + e.message, "log-warn"); }
+    await sleep(1200);
+  }
+
+  if ($("engSearx").checked){
+    setStatus("SearXNG (3rd-party meta-search)...", true);
+    // kai public SearXNG instances — koi na koi chalega
+    const instances = [
+      "https://searx.be",
+      "https://searx.tiekoetter.com",
+      "https://paulgo.io",
+      "https://searxng.site",
+      "https://search.bus-hit.me"
+    ];
+    for (const inst of instances){
+      try{
+        const u = inst + "/search?q=" + encodeURIComponent("images?q=" + S.hosted) + "&format=json&categories=images";
+        const r = await tryFetch(u);
+        const j = await r.json();
+        let got=0;
+        for (const res of (j.results||[])) if (res.url){ rawUrls.push(res.url); got++; }
+        if (got){ log("[+] SearXNG (" + inst.replace("https://","") + "): " + got + " results", "log-ok"); break; }
+      }catch(e){ log("[!] SearXNG " + inst + ": " + e.message, "log-warn"); }
+      await sleep(1000);
+    }
+  }
+
+  if (!rawUrls.length){
+    log("[!] Koi source URL nahi mila. Photo online public hai? Retry/Re-upload karo.", "log-warn");
+    $("noResults").textContent = "❌ Koi result nahi mila — photo online public honi chahiye.";
+    setStatus("❌ Search complete — koi result nahi.");
+    $("btnRetry").disabled=false; $("btnReupload").disabled=false; S.busy=false; return;
+  }
+  log("[+] Source URLs: " + rawUrls.length, "log-ok");
+
+  setStatus("" + rawUrls.length + " pages se social links nikaale ja rahe hain...", true);
+  const social = new Map();
+  for (let i=0;i<rawUrls.length;i++){
+    const u = rawUrls[i];
+    if (!/^https?:\/\//i.test(u)) continue;
+    try{
+      const r = await tryFetch(u);
+      if (r.ok){ collectSocial(await r.text(), u, social); }
+    }catch(e){}
+    await sleep(800);
+    if (i%5===0) setStatus(i + "/" + rawUrls.length + " pages...", true);
+  }
+  collectSocial(rawUrls.join(" "), "", social);
+
+  if (!social.size){
+    log("[!] Social link nahi mila.", "log-warn");
+    $("noResults").textContent = "❌ Social media link nahi mila.";
+    setStatus("❌ Done — koi social link nahi.");
+    $("btnRetry").disabled=false; $("btnReupload").disabled=false; S.busy=false; return;
+  }
+  log("[+] Social accounts: " + social.size, "log-ok");
+
+  // IG face match
+  const igUsers = [...social.entries()].filter(([,v])=>v.platform==="Instagram").map(([k])=>k);
+  if (igUsers.length && S.faceDesc && $("faceCheck").checked){
+    setStatus("Instagram face-match...", true);
+    for (let i=0;i<igUsers.length;i++){
+      const u = igUsers[i];
+      log("  [" + (i+1) + "/" + igUsers.length + "] IG @" + u + " — face check...", "log-inf");
+      const info = await getIgProfile(u);
+      if (info){
+        social.get(u).details = info;
+        let dist = null;
+        if (info.pic_url){
+          try{
+            const img = await loadImg(PROXIES[0] + encodeURIComponent(info.pic_url));
+            const det = await faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:0.4})).withFaceDescriptor();
+            if (det) dist = +faceapi.euclideanDistance(S.faceDesc, det.descriptor).toFixed(4);
+          }catch(e){}
+        }
+        const pct = dist===null ? null : Math.max(0, Math.min(100, (1 - dist/0.75)*100)).toFixed(1);
+        social.get(u).dist = dist; social.get(u).pct = pct;
+        log("     → " + (info.full_name||"?") + " | " + (info.is_private?"PRIVATE":"public") + " | " + (pct===null?"no-pic":(pct>=60?"✅ MATCH "+pct+"%":"no "+pct+"%")), pct>=60?"log-ok":"log-inf");
+      } else log("     → profile fetch fail", "log-warn");
+      await sleep(1200);
+    }
+  }
+
+  render(social);
+  setStatus("✅ Done — " + social.size + " account(s) mili.");
+  $("btnRetry").disabled=false; $("btnReupload").disabled=false; S.busy=false;
+}
+
+// ============================================================
+// SOCIAL EXTRACTION (22 platforms)
+// ============================================================
+const SKIP = new Set(["home","explore","login","signup","settings","about","help","privacy","terms","hashtag","tags","tag","share","sharer","intent","search","trending","notifications","messages","direct","p","reel","reels","tv","stories","accounts","u","us","web","static","i","s","media","upload","create","invites","discover","news","press","jobs","blog","im","www","m","l","v","o","r","people","feed","groups","pages","events","watch","channel","user","profile","post","posts","story","stories","live","audio","photo","photos","video","videos","list","lists","save","saved","ads","advertising","business","developers","company","careers","apps","download","devices","support","status","security","session","oauth","graph","graphql","api","app","apps","android","ios","itunes","apple","gmail","mail","plus","account","accounts","my","me","you","your","their","them","undefined","null","false","true","https","http","com","net","org","html","index","php"]);
+
+function normalize(u){ return u.toLowerCase().replace(/^@/,"").replace(/[.?]+$/,""); }
+
+function collectSocial(text, srcUrl, map){
+  let t = String(text).replace(/\\u002F/gi,"/").replace(/\\u0026/gi,"&").replace(/\\"/g,'"').replace(/&amp;/g,"&");
+  const rules = [
+    { platform:"Instagram",  re:/(?:https?:\/\/)?(?:www\.|m\.|l\.)?instagram\.com\/([A-Za-z0-9_.]{1,30})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"Facebook",   re:/(?:https?:\/\/)?(?:www\.|m\.|mbasic\.|web\.)?facebook\.com\/([A-Za-z0-9_.]{1,50})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"X / Twitter",re:/(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{1,15})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"LinkedIn",   re:/(?:https?:\/\/)?(?:www\.|in\.|[a-z]{2}\.)?linkedin\.com\/in\/([A-Za-z0-9_-]{1,60})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"TikTok",     re:/(?:https?:\/\/)?(?:www\.|vm\.|vt\.)?tiktok\.com\/@([A-Za-z0-9_.]{1,30})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"YouTube",    re:/(?:https?:\/\/)?(?:www\.|m\.)?youtube\.com\/(?:@([A-Za-z0-9_.-]{1,60})|channel\/([A-Za-z0-9_-]{1,60})|user\/([A-Za-z0-9_.-]{1,60}))(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"Snapchat",   re:/(?:https?:\/\/)?(?:www\.)?snapchat\.com\/add\/([A-Za-z0-9_.]{1,30})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"Telegram",   re:/(?:https?:\/\/)?(?:t\.me|telegram\.me|telegram\.dog)\/([A-Za-z0-9_]{3,32})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"Pinterest",  re:/(?:https?:\/\/)?(?:www\.|[a-z]{2}\.)?pinterest\.(?:com|[a-z]{2})\/([A-Za-z0-9_.]{1,50})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"Reddit",     re:/(?:https?:\/\/)?(?:www\.|old\.|new\.)?reddit\.com\/user\/([A-Za-z0-9_-]{2,30})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"OnlyFans",   re:/(?:https?:\/\/)?(?:www\.)?onlyfans\.com\/([A-Za-z0-9_.]{2,30})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"GitHub",     re:/(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9-]{1,39})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"Discord",    re:/(?:https?:\/\/)?discord(?:app)?\.(?:com|gg)\/(?:invite\/)?([A-Za-z0-9]{4,20})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"WhatsApp",   re:/(?:https?:\/\/)?(?:chat\.)?whatsapp\.com\/(?:c|channel)\/([A-Za-z0-9_-]{8,40})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"Twitch",     re:/(?:https?:\/\/)?(?:www\.|m\.)?twitch\.tv\/([A-Za-z0-9_]{2,30})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"VK",         re:/(?:https?:\/\/)?(?:www\.|m\.)?vk\.com\/(?:id|club|public)?([A-Za-z0-9_.]{2,30})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"Tumblr",     re:/(?:https?:\/\/)?([A-Za-z0-9_-]{2,40})\.tumblr\.com(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"Medium",     re:/(?:https?:\/\/)?(?:www\.)?medium\.com\/@([A-Za-z0-9_.-]{2,50})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"Steam",      re:/(?:https?:\/\/)?steamcommunity\.com\/(?:id|profiles)\/([A-Za-z0-9_-]{2,40})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"SoundCloud", re:/(?:https?:\/\/)?soundcloud\.com\/([A-Za-z0-9_-]{2,40})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"Spotify",    re:/(?:https?:\/\/)?open\.spotify\.com\/user\/([A-Za-z0-9]{10,40})(?:\/|"|'|\?|&|\\|$)/gi },
+    { platform:"Vimeo",      re:/(?:https?:\/\/)?vimeo\.com\/([A-Za-z0-9]{4,30})(?:\/|"|'|\?|&|\\|$)/gi },
+  ];
+  for (const rule of rules){
+    let m;
+    while ((m = rule.re.exec(t)) !== null){
+      let name = (m[1]||m[2]||m[3]||"").toLowerCase();
+      name = normalize(name);
+      if (!name || name.length < 2 || SKIP.has(name)) continue;
+      const key = rule.platform + ":" + name;
+      if (!map.has(key)) map.set(key, { platform:rule.platform, username:name, url:urlFor(rule.platform,name), source:srcUrl||"search-result", details:null, dist:null, pct:null });
+    }
+  }
+}
+
+function urlFor(p,name){
+  const m = {
+    Instagram:"https://instagram.com/",Facebook:"https://facebook.com/","X / Twitter":"https://x.com/",LinkedIn:"https://linkedin.com/in/",TikTok:"https://tiktok.com/@",YouTube:"https://youtube.com/@",Snapchat:"https://snapchat.com/add/",Telegram:"https://t.me/",Pinterest:"https://pinterest.com/",Reddit:"https://reddit.com/user/",OnlyFans:"https://onlyfans.com/",GitHub:"https://github.com/",Discord:"https://discord.gg/",WhatsApp:"https://whatsapp.com/channel/",Twitch:"https://twitch.tv/",VK:"https://vk.com/",Medium:"https://medium.com/@",Steam:"https://steamcommunity.com/id/",SoundCloud:"https://soundcloud.com/",Spotify:"https://open.spotify.com/user/",Vimeo:"https://vimeo.com/"
+  };
+  if (p==="Tumblr") return "https://" + name + ".tumblr.com";
+  if (m[p]) return m[p] + name;
+  return "";
+}
+
+function extractAll(text){
+  const out = [];
+  const re = /https?:\/\/[^\s"'<>\\]+/g;
+  let m;
+  while ((m = re.exec(text)) !== null){ const u = m[0].replace(/[),.;:!?\]]+$/,""); if (u.length>12) out.push(u); }
+  return out;
+}
+
+async function getIgProfile(u){
+  for (let i=0;i<PROXIES.length;i++){
+    try{
+      const api = "https://www.instagram.com/api/v1/users/web_profile_info/?username=" + encodeURIComponent(u);
+      const r = await fetch(PROXIES[i] + encodeURIComponent(api), { signal: AbortSignal.timeout(15000) });
+      if (!r.ok) continue;
+      const j = await r.json();
+      const usr = ((j.data||{}).user)||{};
+      if (usr && usr.username) return {
+        username:usr.username, full_name:usr.full_name||"", is_private:!!usr.is_private, is_verified:!!usr.is_verified,
+        followers:(usr.edge_followed_by||{}).count ?? null, pic_url:usr.profile_pic_url_hd || usr.profile_pic_url || null
+      };
+    }catch(e){}
+    await sleep(800);
+  }
+  return null;
+}
+
+function render(map){
+  const tb = $("tbody");
+  const arr = [...map.values()];
+  if (!arr.length){ $("noResults").textContent="❌ Koi result nahi."; $("noResults").style.display="block"; return; }
+  $("noResults").style.display="none"; $("table").style.display="table"; tb.innerHTML="";
+  arr.sort((a,b)=>{ const pa=a.pct??-1, pb=b.pct??-1; return pb-pa || a.platform.localeCompare(b.platform); });
+  arr.forEach((r,i)=>{
+    const tr = document.createElement("tr");
+    let detail = "";
+    if (r.platform==="Instagram" && r.details){ const d=r.details; detail = (d.full_name||"?")+" · "+(d.is_private?"PRIVATE":"public")+" · "+(d.followers!=null?d.followers+" followers":""); }
+    else if (r.source && r.source!=="search-result") detail = "found on: " + r.source.slice(0,40);
+    let faceCell = '<span style="color:var(--muted)">—</span>';
+    let confCell = '<span style="color:var(--muted)">—</span>';
+    if (r.pct !== null){
+      faceCell = r.pct>=60 ? '<span class="badge b-ok">MATCH</span>' : '<span class="badge b-no">no</span>';
+      const col = r.pct>=60 ? "var(--ok)" : r.pct>=40 ? "var(--warn)" : "var(--bad)";
+      confCell = `<div class="bar"><div style="width:${r.pct}%;background:${col}"></div></div> ${r.pct}%`;
+    }
+    const cls = {Instagram:"b-ig",Facebook:"b-fb","X / Twitter":"b-x",LinkedIn:"b-li",TikTok:"b-tt",YouTube:"b-yt"}[r.platform] || "b-other";
+    tr.innerHTML = `<td><span class="badge ${cls}">${r.platform}</span></td><td><b>@${r.username}</b></td><td style="font-size:12px;color:var(--muted)">${detail||""}</td><td>${faceCell}</td><td>${confCell}</td><td><a href="${r.url}" target="_blank">open ↗</a></td>`;
+    tb.appendChild(tr);
+  });
+  const ig = arr.filter(r=>r.platform==="Instagram" && r.pct!==null && r.pct>=60).length;
+  $("summary").style.display="block";
+  $("summary").textContent = "Summary: " + arr.length + " account(s) — " + [...new Set(arr.map(r=>r.platform))].join(", ") + (ig ? ". Instagram pe " + ig + " strong face-match 💪" : "");
+}
+</script>
+</body>
+</html>
